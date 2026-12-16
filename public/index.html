@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hindsight Support Memory Agent</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input { flex: 1; min-width: 240px; padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { padding: 10px 16px; border-radius: 8px; border: none; background: #06b6d4; color: #042f2e; font-weight: bold; cursor: pointer; }
+    .msg { padding: 12px; border-radius: 8px; margin-top: 10px; background: #0f172a; border-left: 4px solid #06b6d4; white-space: pre-wrap; }
+    .user-msg { border-left-color: #a78bfa; }
+    .meta { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <h2>Customer Support Agent — Hindsight Memory Demo</h2>
+  <div class="card">
+    <div class="row">
+      <label><input type="checkbox" id="useMemory" checked /> Use Hindsight Memory (Learn &amp; Recall)</label>
+    </div>
+    <div class="row" style="margin-top: 12px;">
+      <input id="promptInput" type="text" placeholder="Example: Hi, I am Karthik. My Pro plan invoice #INV-902 is wrong." />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+  <div id="chatBox"></div>
+
+  <script>
+    const chatBox = document.getElementById("chatBox");
+    const input = document.getElementById("promptInput");
+    const btn = document.getElementById("sendBtn");
+    const useMemoryEl = document.getElementById("useMemory");
+
+    async function sendMessage() {
+      const message = input.value.trim();
+      if (!message) return;
+      const useMemory = useMemoryEl.checked;
+      input.value = "";
+
+      chatBox.innerHTML += `<div class="msg user-msg"><strong>You:</strong> ${message}</div>`;
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, useMemory }),
+      });
+      const data = await res.json();
+
+      if (data.error) {
+        chatBox.innerHTML += `<div class="msg"><strong>Error:</strong> ${data.error}</div>`;
+        return;
+      }
+
+      chatBox.innerHTML += `
+        <div class="msg">
+<strong>Agent (${useMemory ? "Memory ON" : "Memory OFF"}):</strong> ${data.reply.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}
+          <div class="meta">Recalled memories used: ${data.memoriesCount}</div>
+        </div>`;
+    }
+
+    btn.addEventListener("click", sendMessage);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+  </script>
+</body>
+</html>
